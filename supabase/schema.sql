@@ -1,4 +1,6 @@
+-- Chess Arena MVP database setup. Run this whole script in Supabase SQL Editor.
 create extension if not exists pgcrypto;
+
 create table if not exists public.chess_games (
  id uuid primary key default gen_random_uuid(),
  room_code text unique not null,
@@ -13,11 +15,27 @@ create table if not exists public.chess_games (
  updated_at timestamptz not null default now(), created_at timestamptz not null default now()
 );
 create index if not exists chess_games_status_created_idx on public.chess_games(status,created_at desc);
+
+-- Supabase Data API needs SQL privileges as well as RLS policies.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.chess_games to anon, authenticated;
+
 alter table public.chess_games enable row level security;
 drop policy if exists "Anyone can read open chess games" on public.chess_games;
-create policy "Anyone can read open chess games" on public.chess_games for select to anon, authenticated using (true);
+create policy "Anyone can read open chess games" on public.chess_games
+ for select to anon, authenticated using (true);
 drop policy if exists "Anyone can create chess games" on public.chess_games;
-create policy "Anyone can create chess games" on public.chess_games for insert to anon, authenticated with check (true);
+create policy "Anyone can create chess games" on public.chess_games
+ for insert to anon, authenticated with check (true);
 drop policy if exists "Players can update chess games" on public.chess_games;
-create policy "Players can update chess games" on public.chess_games for update to anon, authenticated using (true) with check (true);
-do $$ begin alter publication supabase_realtime add table public.chess_games; exception when duplicate_object then null; end $$;
+create policy "Players can update chess games" on public.chess_games
+ for update to anon, authenticated using (true) with check (true);
+drop policy if exists "Players can cancel chess games" on public.chess_games;
+create policy "Players can cancel chess games" on public.chess_games
+ for delete to anon, authenticated using (true);
+
+-- Enable realtime updates for game state.
+do $$ begin
+ alter publication supabase_realtime add table public.chess_games;
+exception when duplicate_object then null;
+end $$;
