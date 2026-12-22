@@ -76,7 +76,7 @@ alter table public.profiles enable row level security;
 alter table public.chess_games enable row level security;
 alter table public.rating_history enable row level security;
 grant usage on schema public to authenticated;
-grant select on public.profiles to authenticated;
+grant select on public.profiles to anon, authenticated;
 grant update(display_name,bio,avatar_url) on public.profiles to authenticated;
 grant select,insert,update,delete on public.chess_games to authenticated;
 grant select on public.rating_history to authenticated;
@@ -92,7 +92,7 @@ drop policy if exists "Players read their games and open lobby" on public.chess_
 drop policy if exists "Players update their games" on public.chess_games;
 drop policy if exists "Players read rating history" on public.rating_history;
 
-create policy "Profiles are publicly viewable" on public.profiles for select to authenticated using(true);
+create policy "Profiles are publicly viewable" on public.profiles for select to anon, authenticated using(true);
 create policy "Users update own profile" on public.profiles for update to authenticated using(auth.uid()=id) with check(auth.uid()=id);
 create policy "Authenticated users create games" on public.chess_games for insert to authenticated with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
 create policy "Players read their games and open lobby" on public.chess_games for select to authenticated using(status='waiting' or auth.uid()=white_user_id or auth.uid()=black_user_id);
