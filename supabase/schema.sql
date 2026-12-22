@@ -96,7 +96,7 @@ create policy "Profiles are publicly viewable" on public.profiles for select to 
 create policy "Users update own profile" on public.profiles for update to authenticated using(auth.uid()=id) with check(auth.uid()=id);
 create policy "Authenticated users create games" on public.chess_games for insert to authenticated with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
 create policy "Players read their games and open lobby" on public.chess_games for select to authenticated using(status='waiting' or auth.uid()=white_user_id or auth.uid()=black_user_id);
-create policy "Players update their games" on public.chess_games for update to authenticated using(auth.uid()=white_user_id or auth.uid()=black_user_id) with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
+create policy "Players update their games" on public.chess_games for update to authenticated using(status='waiting' or auth.uid()=white_user_id or auth.uid()=black_user_id) with check(auth.uid()=white_user_id or auth.uid()=black_user_id);
 create policy "Players read rating history" on public.rating_history for select to authenticated using(auth.uid()=user_id);
 
 create or replace function public.record_chess_result(p_game_id uuid,p_result text)
@@ -119,7 +119,7 @@ begin
  rw:=case pool when 'bullet' then w.rating_bullet when 'blitz' then w.rating_blitz else w.rating_rapid end;
  rb:=case pool when 'bullet' then b.rating_bullet when 'blitz' then b.rating_blitz else b.rating_rapid end;
  sw:=case p_result when 'white' then 1 when 'draw' then 0.5 else 0 end; sb:=1-sw;
- nw:=round(rw+32*(sw-1/(1+power(10::numeric,(rb-rw)/400)))); nb:=round(rb+32*(sb-1/(1+power(10::numeric,(rw-rb)/400))));
+ nw:=round(rw+32*(sw-1/(1+power(10::numeric,(rb-rw)/400.0)))); nb:=round(rb+32*(sb-1/(1+power(10::numeric,(rw-rb)/400.0))));
  if pool='bullet' then
  update public.profiles set rating_bullet=nw,games_played=games_played+1,wins=wins+(case when p_result='white' then 1 else 0 end),losses=losses+(case when p_result='black' then 1 else 0 end),draws=draws+(case when p_result='draw' then 1 else 0 end) where id=w.id;
  update public.profiles set rating_bullet=nb,games_played=games_played+1,wins=wins+(case when p_result='black' then 1 else 0 end),losses=losses+(case when p_result='white' then 1 else 0 end),draws=draws+(case when p_result='draw' then 1 else 0 end) where id=b.id;
